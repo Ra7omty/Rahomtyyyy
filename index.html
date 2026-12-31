@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>حكايتنا ❤</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;600;800&family=Aref+Ruqaa:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root { --gold:#e9c46a; --rose:#ff6b8b; --bg:#0d0a1a; --card:rgba(255,255,255,.06); }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { font-family:'Cairo',sans-serif; background:radial-gradient(circle at top,#2a1447,var(--bg) 60%) fixed; color:#fff; min-height:100vh; overflow-x:hidden; line-height:1.9; }
+  canvas { position:fixed; inset:0; pointer-events:none; z-index:1; }
+  .screen, main { position:relative; z-index:2; }
+  h1,h2 { font-family:'Aref Ruqaa',serif; color:var(--gold); }
+  h1 { font-size:clamp(2.2rem,8vw,4.5rem); }
+  h2 { font-size:2.2rem; margin-bottom:35px; }
+  section { max-width:850px; margin:auto; padding:60px 20px; text-align:center; }
+
+  .screen { min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:22px; text-align:center; padding:20px; }
+  .heart { font-size:4.5rem; color:var(--rose); animation:beat 1.2s infinite; }
+  #secret { user-select:none; -webkit-user-select:none; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+  @keyframes beat { 0%,100%{transform:scale(1)} 30%{transform:scale(1.2)} }
+
+  .counter { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+  .box { background:var(--card); border:1px solid rgba(233,196,106,.35); border-radius:18px; padding:14px; min-width:78px; }
+  .box b { display:block; font-size:2rem; color:var(--gold); }
+
+  input { font-family:inherit; font-size:1.2rem; text-align:center; padding:12px 20px; border-radius:50px; border:2px solid var(--gold); background:var(--card); color:#fff; width:min(300px,90vw); }
+  button { font-family:inherit; cursor:pointer; border:0; border-radius:50px; padding:12px 34px; font-size:1.1rem; font-weight:600; color:#fff; background:linear-gradient(135deg,var(--rose),#b5179e); box-shadow:0 8px 25px rgba(255,107,139,.4); }
+  #error { color:var(--rose); min-height:2em; }
+  .shake { animation:shake .4s; }
+  @keyframes shake { 25%{transform:translateX(-10px)} 75%{transform:translateX(10px)} }
+
+  .card { background:var(--card); border:1px solid rgba(233,196,106,.35); border-radius:22px; padding:30px 22px; margin-bottom:25px; font-size:1.15rem; }
+  .card h3 { color:var(--gold); }
+  .card small { color:var(--rose); font-size:1.1rem; }
+
+  .gallery { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:22px; }
+  figure { background:#fff; color:#333; padding:10px 10px 6px; border-radius:8px; cursor:pointer; }
+  figure:nth-child(odd) { transform:rotate(-2deg); }
+  figure:nth-child(even) { transform:rotate(2deg); }
+  figure img, .missing { width:100%; height:280px; object-fit:cover; display:block; border-radius:4px; }
+  .missing { display:flex; align-items:center; justify-content:center; background:#eee; color:#888; }
+  #lightbox { position:fixed; inset:0; z-index:9; background:rgba(0,0,0,.92); display:flex; align-items:center; justify-content:center; padding:20px; }
+  #lightbox img { max-width:100%; max-height:90vh; border-radius:10px; }
+
+  .letter { white-space:pre-line; text-align:right; line-height:2.3; }
+</style>
+</head>
+<body>
+
+<canvas id="sky"></canvas>
+
+<!-- ١. العداد -->
+<div class="screen" id="wait">
+  <div class="heart" id="secret">❤</div>
+  <h1>في مفاجأة مستنياكي</h1>
+  <p>هتتفتح أول ما السنة الجديدة تبدأ</p>
+  <div class="counter" id="countdown"></div>
+</div>
+
+<!-- ٢. الباسورد -->
+<form class="screen" id="lock" hidden>
+  <h1>كل سنة وانتي طيبة 🎉</h1>
+  <p>الباسورد أنا مش هقولهولك<br>وانتي عارفاه</p>
+  <input id="pass" placeholder="__/__/____" autocomplete="off" dir="ltr">
+  <button type="submit">افتحي 🎁</button>
+  <p id="error"></p>
+</form>
+
+<!-- ٣. الهدية -->
+<main id="gift" hidden>
+  <div class="screen">
+    <div class="heart">❤</div>
+    <h1 id="title"></h1>
+    <p>انزلي لتحت في كلام كتير ليكي</p>
+  </div>
+
+  <section>
+    <h2>حكايتنا</h2>
+    <div class="card">
+      <h3>أول مرة عرفتك</h3>
+      <p>في بريزنتيشن إنجليزي السنة اللي فاتت كنت فاكره يوم عادي وطلع اليوم اللي عرفني عليكي</p>
+    </div>
+    <div class="card">
+      <h3>أول مرة قلت لك بحبك</h3>
+      <small id="loveDate"></small>
+      <p>قلتها من قلبي ولسه بقصدها كل يوم أكتر من اللي قبله</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>صورنا</h2>
+    <div class="gallery" id="gallery"></div>
+  </section>
+
+  <section>
+    <h2>رسالة ليكي</h2>
+    <div class="card letter" id="letter"></div>
+    <button id="loveBtn">دوسي هنا ❤</button>
+    <h2 id="finalMsg" style="margin-top:25px"></h2>
+  </section>
+</main>
+
+<div id="lightbox" hidden><img id="bigImg" alt=""></div>
+<audio id="music" src="song.mp3" loop></audio>
+
+<script>
+/* ============ غير هنا بس ============ */
+const CONFIG = {
+  herName: "حبيبتي",
+  newYear: "2027-01-01T00:00:00",
+  password: "10/8/2006",
+  loveDate: "26 أكتوبر 2026",
+  photos: [
+    "images/1.jpeg", "images/2.jpeg", "images/3.jpeg",
+    "images/4.jpeg", "images/5.jpeg", "images/6.jpeg"
+  ],
+  letter: `حبيبتي
+
+كل سنة وانتي طيبة كل سنة وانتي منورة حياتي
+
+قعدت أفكر كتير أبدأ الرسالة دي منين ولقيت إن أحسن بداية هي البداية نفسها بريزنتيشن إنجليزي يومها مكنتش أعرف إن في حد هيدخل حياتي ويغير طعمها لو كان حد قالي إن اليوم ده هيبقى من أهم أيام عمري مكنتش هصدقه ومن ساعتها وأنا ممتن لكل صدفة صغيرة خلتني أعرفك
+
+انتي مش مجرد حد بحبه انتي الحد اللي أول ما يحصل لي حاجة حلوة بيبقى نفسي أحكيهاله والحد اللي لما الدنيا تضيق مجرد إني أفتكره بيخليني أهدى صوتك بيفرق في يومي وضحكتك بتعرف تصلح مزاجي مهما كان
+
+بحب فيكي تفاصيل يمكن انتي نفسك مش واخدة بالك منها طريقتك في الكلام ونظرتك لما تكوني مبسوطة وسكوتك لما يكون في حاجة مضايقاكي بحبك وانتي فرحانة وبحبك وانتي زعلانة وبحبك حتى وانتي مش طايقة نفسك مش مستني منك تكوني مثالية أنا بحبك انتي زي ما انتي
+
+يمكن مش دايما بعرف أقول اللي جوايا ويمكن ساعات بغلط أو بقصر بس عمري ما قصدت أزعلك وزعلك بيوجعني أنا قبلك وأوعدك إني أسمعك بجد وأحاول أفهمك قبل ما أرد وأعتذر لما أغلط وأكون صادق معاكي
+
+أوعدك كمان إني أفرح لنجاحك كأنه نجاحي وأشجعك لما تشكي في نفسك وأفكرك بقيمتك لو نسيتيها نفسي تحققي كل اللي بتحلمي بيه ونفسي أكون موجود وانتي بتحققيه
+
+السنة اللي خلصت كان فيها حلو كتير وأحلى ما فيها إنك كنتي موجودة والسنة الجديدة مش طالب منها حاجات كتير طالب إنك تكوني بخير وضحكتك متغيبش ونفضل نختار بعض في الأيام السهلة والصعبة
+
+لو سألتيني بحبك قد إيه مش هعرف أجيب رقم ولا تشبيه يكفي اللي أعرفه إني بحبك كفاية إني أتمنى لك الخير قبل نفسي وإني كل ما أتخيل بكرة بلاقيكي فيه
+
+شكرا إنك انتي شكرا على كل ضحكة وكل كلمة طيبة وكل مرة استحملتيني فيها
+
+بحبك النهارده وبكرة وكل سنة جاية`,
+  finalMsg: "كل سنة وانتي حبيبتي ❤"
+};
+/* ===================================== */
+
+const $ = id => document.getElementById(id);
+$("title").textContent = `كل سنة وانتي طيبة يا ${CONFIG.herName}`;
+$("letter").textContent = CONFIG.letter;
+$("loveDate").textContent = CONFIG.loveDate;
+
+CONFIG.photos.forEach(src => {
+  const fig = document.createElement("figure");
+  const img = document.createElement("img");
+  img.src = src;
+  img.alt = "صورتنا";
+  img.onerror = () => {
+    const note = document.createElement("div");
+    note.className = "missing";
+    note.textContent = `حط الصورة هنا ${src}`;
+    img.replaceWith(note);
+  };
+  img.onclick = () => { $("bigImg").src = src; $("lightbox").hidden = false; };
+  fig.append(img);
+  $("gallery").append(fig);
+});
+$("lightbox").onclick = () => $("lightbox").hidden = true;
+
+/* العداد للتجربة زود ?test في آخر العنوان */
+const target = location.search.includes("test") ? Date.now() + 10000 : new Date(CONFIG.newYear).getTime();
+let timer;
+function openLock() {
+  clearInterval(timer);
+  $("wait").hidden = true;
+  $("lock").hidden = false;
+  celebrate(8);
+}
+function tick() {
+  const diff = target - Date.now();
+  if (diff <= 0) {
+    openLock();
+    return;
+  }
+  const s = Math.ceil(diff / 1000);
+  const parts = [["ساعة", Math.floor(s/3600)], ["دقيقة", Math.floor(s/60)%60], ["ثانية", s%60]];
+  $("countdown").replaceChildren(...parts.map(([label, n]) => {
+    const box = document.createElement("div");
+    box.className = "box";
+    const num = document.createElement("b");
+    num.textContent = n;
+    box.append(num, label);
+    return box;
+  }));
+}
+
+/* الباسورد بيقبل 10/8/2006 أو 10-08-2006 أو بالأرقام العربي */
+const clean = t => t
+  .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
+  .split(/\D+/).filter(Boolean).map(Number).join("/");
+
+$("lock").onsubmit = e => {
+  e.preventDefault();
+  if (clean($("pass").value) !== clean(CONFIG.password)) {
+    $("error").textContent = "مش ده جربي تاني ❤";
+    $("pass").classList.remove("shake");
+    void $("pass").offsetWidth;
+    $("pass").classList.add("shake");
+    return;
+  }
+  $("lock").hidden = true;
+  $("gift").hidden = false;
+  scrollTo(0, 0);
+  $("music").play().catch(() => {});
+  celebrate(6);
+  setInterval(firework, 3000);
+};
+
+$("loveBtn").onclick = () => {
+  $("finalMsg").textContent = CONFIG.finalMsg;
+  celebrate(10);
+};
+
+/* الألعاب النارية */
+const canvas = $("sky"), ctx = canvas.getContext("2d");
+let sparks = [];
+const resize = () => { canvas.width = innerWidth; canvas.height = innerHeight; };
+addEventListener("resize", resize);
+resize();
+
+function firework() {
+  const x = Math.random() * canvas.width;
+  const y = Math.random() * canvas.height * 0.6;
+  const hue = Math.random() * 360;
+  for (let i = 0; i < 70; i++) {
+    const a = Math.random() * Math.PI * 2, v = Math.random() * 4 + 1;
+    sparks.push({ x, y, vx: Math.cos(a)*v, vy: Math.sin(a)*v, life: 1, hue });
+  }
+}
+function celebrate(n) { for (let i = 0; i < n; i++) setTimeout(firework, i * 300); }
+
+function animate() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  sparks = sparks.filter(p => p.life > 0);
+  sparks.forEach(p => {
+    p.x += p.vx; p.y += p.vy; p.vy += 0.03; p.life -= 0.012;
+    ctx.fillStyle = `hsla(${p.hue},90%,65%,${Math.max(p.life,0)})`;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 2.2, 0, Math.PI*2); ctx.fill();
+  });
+  requestAnimationFrame(animate);
+}
+
+animate();
+
+timer = setInterval(tick, 500);
+tick();
+
+/* السر ١٠ دوسات على القلب في شاشة العداد بتفتح الباسورد */
+let taps = 0;
+$("secret").onclick = () => {
+  if (++taps === 10) openLock();
+};
+</script>
+</body>
+</html>
